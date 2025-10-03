@@ -9,7 +9,15 @@ interface AIAssistantProps {
   setTemplateData: React.Dispatch<React.SetStateAction<TemplateData>>;
 }
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+// Initialize GoogleGenAI when needed
+let ai: GoogleGenAI | null = null;
+
+const initializeAI = (apiKey: string) => {
+    if (apiKey && !ai) {
+        ai = new GoogleGenAI({ apiKey });
+    }
+    return ai;
+};
 
 const responseSchema = {
     type: Type.OBJECT,
@@ -59,14 +67,30 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ isGenerating, setIsGen
 
     const handleGenerate = async () => {
         if (!prompt || isGenerating) return;
-        
+
         setError('');
         setIsGenerating(true);
 
         try {
+            // Get API key from environment or prompt user
+            const apiKey = import.meta.env.VITE_GOOGLE_AI_API_KEY || prompt('Please enter your Google AI API key:');
+
+            if (!apiKey) {
+                setError('API key is required. Please set VITE_GOOGLE_AI_API_KEY in your .env file.');
+                setIsGenerating(false);
+                return;
+            }
+
+            const aiInstance = initializeAI(apiKey);
+            if (!aiInstance) {
+                setError('Failed to initialize AI. Please check your API key.');
+                setIsGenerating(false);
+                return;
+            }
+
             const fullPrompt = `Based on the following request for a website: "${prompt}", generate a complete JSON object for a website template. The JSON must strictly adhere to the provided schema. The content should be professional and tailored to the user's request. Generate creative and relevant text for the brand name, hero section, and all 8 feature cards (title and description). Also, suggest a suitable, harmonious color palette.`;
-            
-            const response = await ai.models.generateContent({
+
+            const response = await aiInstance.models.generateContent({
                 model: "gemini-2.5-flash",
                 contents: fullPrompt,
                 config: {
