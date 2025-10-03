@@ -1,0 +1,5 @@
+{
+  "name": "AMQ Template Editor",
+  "description": "A web application to preview and edit a website template. Users can customize content, colors, and branding in real-time.",
+  "requestFramePermissions": []
+}
